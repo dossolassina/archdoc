@@ -49,25 +49,25 @@ export function MoveCopyModal({ mode, count, tree, onClose, onConfirm }: MoveCop
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/65"
       role="dialog"
       aria-modal="true"
       aria-label={mode === 'copy' ? 'Copier vers un groupe' : 'Déplacer vers un groupe'}
     >
-      <div className="w-full max-w-lg rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="w-full max-w-lg rounded-lg bg-white dark:bg-[#161920] border border-zinc-300 dark:border-zinc-700 shadow-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-zinc-300 dark:border-zinc-700 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
               {mode === 'copy' ? 'Copier' : 'Déplacer'} {count} document{count > 1 ? 's' : ''}
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">
               Choisissez le groupe de destination (toute année, mois ou entreprise autorisée)
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>

@@ -78,7 +78,7 @@
 }
 ::-webkit-scrollbar-thumb {
   background: rgba(100, 110, 125, 0.35);
-  border-radius: 999px;
+  border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 110, 125, 0.58);
@@ -94,7 +94,7 @@
 }
 
 /* Dedicated print container so window.print() works reliably even inside sandboxed iframes */
-#archdoc-print-root {
+#arch-print-root {
   display: none;
 }
 
@@ -113,30 +113,30 @@
     overflow: visible !important;
   }
 
-  body > *:not(#archdoc-print-root) {
+  body > *:not(#arch-print-root) {
     display: none !important;
   }
 
-  #archdoc-print-root {
+  #arch-print-root {
     display: block !important;
     width: 100% !important;
     background: #ffffff !important;
     color: #111318 !important;
   }
 
-  #archdoc-print-root .archdoc-print-page {
+  #arch-print-root .arch-print-page {
     page-break-after: always;
     break-after: page;
     width: 100%;
     text-align: center;
   }
 
-  #archdoc-print-root .archdoc-print-page:last-child {
+  #arch-print-root .arch-print-page:last-child {
     page-break-after: auto;
     break-after: auto;
   }
 
-  #archdoc-print-root img {
+  #arch-print-root img {
     display: block;
     max-width: 100%;
     max-height: 270mm;
@@ -146,19 +146,19 @@
     object-fit: contain;
   }
 
-  #archdoc-print-root .archdoc-print-text {
+  #arch-print-root .arch-print-text {
     font-family: system-ui, -apple-system, sans-serif;
     color: #111318;
     line-height: 1.6;
   }
 
-  #archdoc-print-root .archdoc-print-text h1 {
+  #arch-print-root .arch-print-text h1 {
     font-size: 18pt;
     font-weight: 700;
     margin: 0 0 6pt;
   }
 
-  #archdoc-print-root .archdoc-print-text .meta {
+  #arch-print-root .arch-print-text .meta {
     font-size: 9.5pt;
     color: #374151;
     border-bottom: 1px solid #d1d5db;
@@ -166,7 +166,7 @@
     margin: 0 0 14pt;
   }
 
-  #archdoc-print-root .archdoc-print-text pre {
+  #arch-print-root .arch-print-text pre {
     white-space: pre-wrap;
     word-break: break-word;
     font-family: inherit;

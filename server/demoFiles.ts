@@ -62,7 +62,7 @@ export function buildDemoPdfBuffer(options: {
   commands.push('0.45 0.50 0.58 rg');
   commands.push(
     'BT /F1 8.5 Tf 48 58 Td (' +
-      escapePdfText('Document archive electroniquement via ArchDoc - Exemplaire de demonstration') +
+      escapePdfText('Document archive electroniquement via Arch - Exemplaire de demonstration') +
       ') Tj ET'
   );
 

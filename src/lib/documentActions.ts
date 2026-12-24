@@ -7,7 +7,7 @@ import { formatBreadcrumbPath, formatDateTimeFr } from './format.ts';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
-const PRINT_ROOT_ID = 'archdoc-print-root';
+const PRINT_ROOT_ID = 'arch-print-root';
 
 export async function downloadDocument(doc: DocumentRecord): Promise<void> {
   const { blob } = await fetchAuthenticatedBlob(`/api/documents/${encodeURIComponent(doc.id)}/file?download=1`);
@@ -102,7 +102,7 @@ export async function printDocument(doc: DocumentRecord): Promise<void> {
         await page.render({ canvasContext: ctx, viewport, canvas }).promise;
 
         const pageWrap = document.createElement('div');
-        pageWrap.className = 'archdoc-print-page';
+        pageWrap.className = 'arch-print-page';
         const img = document.createElement('img');
         img.alt = `${doc.title} - Page ${i}`;
         img.src = canvas.toDataURL('image/png');
@@ -123,7 +123,7 @@ export async function printDocument(doc: DocumentRecord): Promise<void> {
       objectUrls.push(imgUrl);
 
       const pageWrap = document.createElement('div');
-      pageWrap.className = 'archdoc-print-page';
+      pageWrap.className = 'arch-print-page';
       const img = document.createElement('img');
       img.alt = doc.title;
       img.src = imgUrl;
@@ -144,7 +144,7 @@ export async function printDocument(doc: DocumentRecord): Promise<void> {
       }
 
       const container = document.createElement('div');
-      container.className = 'archdoc-print-text';
+      container.className = 'arch-print-text';
 
       const h1 = document.createElement('h1');
       h1.textContent = doc.title;

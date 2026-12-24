@@ -110,24 +110,24 @@ export function UploadModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/65"
       role="dialog"
       aria-modal="true"
       aria-label="Téléverser des documents"
     >
-      <div className="w-full max-w-xl max-h-[92vh] flex flex-col rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+      <div className="w-full max-w-xl max-h-[92vh] flex flex-col rounded-lg bg-white dark:bg-[#161920] border border-zinc-300 dark:border-zinc-700 shadow-lg overflow-hidden">
+        <div className="px-6 py-4 border-b border-zinc-300 dark:border-zinc-700 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
               Téléverser des documents
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Destination : {destinationPath}</p>
+            <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">Destination : {destinationPath}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Fermer"
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -135,7 +135,7 @@ export function UploadModal({
 
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-5">
           {error && (
-            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300">
+            <div className="p-3 rounded-md bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-900/60 text-xs font-medium text-red-700 dark:text-red-300">
               {error}
             </div>
           )}
@@ -149,10 +149,10 @@ export function UploadModal({
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             onClick={() => inputRef.current?.click()}
-            className={`p-5 rounded-xl border-2 border-dashed text-center transition-colors cursor-pointer ${
+            className={`p-5 rounded-lg border border-dashed text-center transition-colors cursor-pointer ${
               dragging
                 ? 'border-brand bg-brand-soft'
-                : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50 dark:bg-slate-950/60'
+                : 'border-zinc-400 dark:border-zinc-600 hover:border-zinc-600 dark:hover:border-zinc-400 bg-zinc-50 dark:bg-zinc-950/60'
             }`}
           >
             <input
@@ -234,16 +234,16 @@ export function UploadModal({
           </div>
 
           {/* Colored Tags System */}
-          <div className="space-y-2 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
-            <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+          <div className="space-y-2 p-3.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950/40">
+            <label className="block text-xs font-bold text-zinc-800 dark:text-zinc-200">
               Tags colorés
             </label>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {tagsList.map((tag, i) => (
                 <span
                   key={tag.name}
-                  style={{ backgroundColor: `${tag.color}20`, color: tag.color, borderColor: `${tag.color}50` }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border"
+                  style={{ backgroundColor: `${tag.color}18`, color: tag.color, borderColor: `${tag.color}45` }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-bold border"
                 >
                   <span>{tag.name}</span>
                   <button
@@ -257,7 +257,7 @@ export function UploadModal({
                 </span>
               ))}
               {tagsList.length === 0 && (
-                <span className="text-xs text-slate-400 italic">Aucun tag associé</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">Aucun tag associé</span>
               )}
             </div>
             <div className="flex items-center gap-2">
@@ -272,12 +272,12 @@ export function UploadModal({
                   }
                 }}
                 placeholder="Ajouter un tag (ex: urgent, compta)..."
-                className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100"
+                className="flex-1 px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-900 dark:text-zinc-100"
               />
               <select
                 value={newTagColor}
                 onChange={(e) => setNewTagColor(e.target.value)}
-                className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-slate-200"
+                className="px-2 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-semibold text-zinc-800 dark:text-zinc-200"
               >
                 {TAG_COLOR_PALETTE.map((c) => (
                   <option key={c.value} value={c.value}>

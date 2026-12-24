@@ -586,7 +586,7 @@ export function getBrandSettings(): BrandSettings {
   const row = db.prepare('SELECT * FROM brand_settings WHERE id = 1').get() as any;
   if (!row) {
     return {
-      appName: 'ArchDoc',
+      appName: 'Arch',
       logoUrl: null,
       faviconUrl: null,
       primaryColor: '#1D4ED8',
@@ -594,7 +594,7 @@ export function getBrandSettings(): BrandSettings {
       themeMode: 'light',
       welcomeMessage:
         'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
-      footerLegalText: `© ${currentYear} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`,
+      footerLegalText: `© ${currentYear} Arch — Gestion Électronique de Documents. Tous droits réservés.`,
     };
   }
   return {
@@ -673,11 +673,11 @@ export function resetAllApplicationData(
         welcome_message = ?, footer_legal_text = ?
        WHERE id = 1`
     ).run(
-      'ArchDoc',
+      'Arch',
       '#16428B',
       '#101216',
       'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
-      `© ${currentYear} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`
+      `© ${currentYear} Arch — Gestion Électronique de Documents. Tous droits réservés.`
     );
 
     db.prepare('INSERT INTO ged_classifications (id, name, sort_order, created_at) VALUES (?, ?, ?, ?)').run(
@@ -912,16 +912,25 @@ export function initDatabase(): void {
         theme_mode, welcome_message, footer_legal_text
       ) VALUES (1, ?, NULL, NULL, ?, ?, 'light', ?, ?)`
     ).run(
-      'ArchDoc',
+      'Arch',
       '#16428B',
       '#101216',
       'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
-      `© ${new Date().getFullYear()} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`
+      `© ${new Date().getFullYear()} Arch — Gestion Électronique de Documents. Tous droits réservés.`
     );
   } else {
     db.prepare(
       "UPDATE brand_settings SET welcome_message = REPLACE(welcome_message, 'multi-filiales', 'multi-classeurs') WHERE welcome_message LIKE '%multi-filiales%'"
     ).run();
+    const rebrandMigrated = db
+      .prepare("SELECT value FROM app_meta WHERE key = 'arch_rebrand_v1'")
+      .get() as { value: string } | undefined;
+    if (!rebrandMigrated) {
+      db.prepare(
+        "UPDATE brand_settings SET app_name = REPLACE(app_name, 'ArchDoc', 'Arch'), footer_legal_text = REPLACE(footer_legal_text, 'ArchDoc', 'Arch') WHERE id = 1"
+      ).run();
+      db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('arch_rebrand_v1', '1')").run();
+    }
   }
 
   // Seed mandatory default document types
@@ -1091,7 +1100,7 @@ const DEMO_FILE_BUILDERS: Record<string, () => Buffer> = {
         '====================================================================',
         '',
         '1. SUIVI DES COURRIERS ET RÈGLEMENTS',
-        '   - 100 % des courriers entrants ont été numérisés dans ArchDoc sous 24h.',
+        '   - 100 % des courriers entrants ont été numérisés dans Arch sous 24h.',
         '   - Les bordereaux de chèques de décembre sont validés et rapprochés.',
         '',
         '2. ARCHIVAGE ET QUALITÉ',
@@ -1424,7 +1433,7 @@ function seedDemoData(adminId: string): void {
     '====================================================================',
     '',
     '1. SUIVI DES COURRIERS ET RÈGLEMENTS',
-    '   - 100 % des courriers entrants ont été numérisés dans ArchDoc sous 24h.',
+    '   - 100 % des courriers entrants ont été numérisés dans Arch sous 24h.',
     '   - Les bordereaux de chèques de décembre sont validés et rapprochés.',
     '',
     '2. ARCHIVAGE ET QUALITÉ',

@@ -279,19 +279,19 @@ export function CameraScannerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/75 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-zinc-950/75"
       role="dialog"
       aria-modal="true"
       aria-label="Numériser un document"
     >
-      <div className="w-full max-w-5xl max-h-[95vh] flex flex-col rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div className="w-full max-w-5xl max-h-[95vh] flex flex-col rounded-lg bg-white dark:bg-[#161920] border border-zinc-300 dark:border-zinc-700 shadow-lg overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 border-b border-zinc-300 dark:border-zinc-700 flex items-center justify-between gap-3 shrink-0">
           <div>
-            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+            <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
               Studio de numérisation caméra
             </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="text-xs text-zinc-600 dark:text-zinc-400">
               Destination : {destinationPath} · <span className="font-mono-tabular">{pages.length}</span> page
               {pages.length > 1 ? 's' : ''}
             </p>
@@ -302,7 +302,7 @@ export function CameraScannerModal({
               stopCamera();
               onClose();
             }}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+            className="p-1.5 rounded-md text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
             aria-label="Fermer le scanner"
           >
             <X className="w-5 h-5" />
@@ -413,7 +413,7 @@ export function CameraScannerModal({
                       <button
                         type="button"
                         onClick={handleCapturePhoto}
-                        className="absolute bottom-5 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold text-white bg-brand shadow-lg cursor-pointer"
+                        className="absolute bottom-5 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-semibold text-white bg-brand border border-white/25 cursor-pointer"
                       >
                         <Camera className="w-4 h-4" />
                         <span>Capturer la page</span>

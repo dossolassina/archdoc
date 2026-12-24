@@ -46,7 +46,7 @@ import { MoveCopyModal } from './components/MoveCopyModal.tsx';
 import { PublicShareView } from './components/PublicShareView.tsx';
 
 const DEFAULT_BRAND: BrandSettings = {
-  appName: 'ArchDoc',
+  appName: 'Arch',
   logoUrl: null,
   faviconUrl: null,
   primaryColor: '#1D4ED8',
@@ -54,7 +54,7 @@ const DEFAULT_BRAND: BrandSettings = {
   themeMode: 'light',
   welcomeMessage:
     'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
-  footerLegalText: `© ${new Date().getFullYear()} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`,
+  footerLegalText: `© ${new Date().getFullYear()} Arch — Gestion Électronique de Documents. Tous droits réservés.`,
 };
 
 export default function App() {
@@ -62,7 +62,7 @@ export default function App() {
   if (shareMatch) {
     return <PublicShareView token={decodeURIComponent(shareMatch[1])} />;
   }
-  return <ArchDocApp />;
+  return <ArchApp />;
 }
 
 function getUserInitials(fullName: string, username: string): string {
@@ -119,7 +119,7 @@ function HeaderClock() {
   );
 }
 
-function ArchDocApp() {
+function ArchApp() {
   const [brand, setBrand] = useState<BrandSettings>(DEFAULT_BRAND);
   const [localThemeOverride, setLocalThemeOverride] = useState<'light' | 'dark' | null>(null);
   const [documentTypes, setDocumentTypes] = useState<DocumentTypeItem[]>([]);
@@ -363,8 +363,8 @@ function ArchDocApp() {
 
   if (booting) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-sm text-slate-500">
-        Chargement d’ArchDoc...
+      <div className="min-h-screen flex items-center justify-center bg-[#F2F3F5] dark:bg-[#101216] text-sm font-medium text-zinc-700 dark:text-zinc-300">
+        Chargement d’Arch...
       </div>
     );
   }
@@ -904,17 +904,17 @@ function ToastStack({ toasts, onDismiss }: { toasts: ToastItem[]; onDismiss: (id
       {toasts.map((t) => (
         <div
           key={t.id}
-          className="flex items-start gap-2.5 p-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-lg text-sm text-slate-800 dark:text-slate-100"
+          className="flex items-start gap-2.5 p-3.5 rounded-lg bg-white dark:bg-[#161920] border border-zinc-300 dark:border-zinc-700 shadow-md text-sm text-zinc-900 dark:text-zinc-100"
         >
           {t.type === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />}
           {t.type === 'error' && <XCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />}
           {t.type === 'info' && <Info className="w-4 h-4 text-brand shrink-0 mt-0.5" />}
-          <span className="flex-1 text-xs leading-relaxed">{t.message}</span>
+          <span className="flex-1 text-xs font-medium leading-relaxed">{t.message}</span>
           <button
             type="button"
             onClick={() => onDismiss(t.id)}
             aria-label="Fermer la notification"
-            className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
+            className="text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" />
           </button>

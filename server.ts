@@ -256,7 +256,7 @@ function getScopedClassifications(user: UserProfile): GedClassification[] {
     .prepare('SELECT * FROM ged_classifications ORDER BY sort_order ASC, created_at ASC, name ASC')
     .all() as any[];
   const years = db.prepare('SELECT * FROM years ORDER BY label DESC').all() as any[];
-  const months = db.prepare('SELECT * FROM months ORDER BY month_number DESC').all() as any[];
+  const months = db.prepare('SELECT * FROM months ORDER BY month_number ASC').all() as any[];
   const companies = db.prepare('SELECT * FROM companies ORDER BY name ASC').all() as any[];
   const subCompanies = db
     .prepare(
@@ -668,7 +668,7 @@ async function startServer() {
     const now = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
     const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}h${pad(now.getMinutes())}`;
-    const appSlug = sanitizeFsSegment(brand.appName || 'ArchDoc', 'ArchDoc').replace(/\s+/g, '_');
+    const appSlug = sanitizeFsSegment(brand.appName || 'Arch', 'Arch').replace(/\s+/g, '_');
     const zipFilename = sanitizeDownloadFilename(`arborescence_${appSlug}_${stamp}.zip`);
 
     res.setHeader('Content-Type', 'application/zip');
@@ -2794,12 +2794,12 @@ async function startServer() {
 
   const PORT = 3000;
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`ArchDoc server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Arch server listening on http://0.0.0.0:${PORT}`);
     console.log(`Storage paths -> DATA_DIR: ${DATA_DIR} | UPLOADS_DIR: ${UPLOADS_DIR}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start ArchDoc server:', err);
+  console.error('Failed to start Arch server:', err);
   process.exit(1);
 });

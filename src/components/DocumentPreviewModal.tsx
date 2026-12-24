@@ -455,8 +455,8 @@ export function DocumentPreviewModal({
                   {tagsList.map((tag, i) => (
                     <span
                       key={tag.name}
-                      style={{ backgroundColor: `${tag.color}20`, color: tag.color, borderColor: `${tag.color}50` }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border"
+                      style={{ backgroundColor: `${tag.color}18`, color: tag.color, borderColor: `${tag.color}45` }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-xs font-bold border"
                     >
                       <span>{tag.name}</span>
                       <button
@@ -613,8 +613,8 @@ export function DocumentPreviewModal({
                     {doc.tags.map((t) => (
                       <span
                         key={t.name}
-                        style={{ backgroundColor: `${t.color}20`, color: t.color, borderColor: `${t.color}50` }}
-                        className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                        style={{ backgroundColor: `${t.color}18`, color: t.color, borderColor: `${t.color}45` }}
+                        className="px-2 py-0.5 rounded-sm text-xs font-bold border"
                       >
                         {t.name}
                       </span>
