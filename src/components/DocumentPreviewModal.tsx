@@ -4,6 +4,7 @@ import {
   Download,
   Edit3,
   FileText,
+  Plus,
   Printer,
   RotateCw,
   Save,
@@ -34,6 +35,16 @@ interface DocumentPreviewModalProps {
   onToast: (type: 'success' | 'error' | 'info', message: string) => void;
 }
 
+const TAG_COLOR_PALETTE = [
+  { label: 'Bleu', value: '#3B82F6' },
+  { label: 'Vert', value: '#10B981' },
+  { label: 'Orange', value: '#F59E0B' },
+  { label: 'Violet', value: '#8B5CF6' },
+  { label: 'Rose', value: '#F43F5E' },
+  { label: 'Cyan', value: '#06B6D4' },
+  { label: 'Gris', value: '#64748B' },
+];
+
 export function DocumentPreviewModal({
   doc,
   user,
@@ -58,8 +69,14 @@ export function DocumentPreviewModal({
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(doc.title);
   const [documentTypeId, setDocumentTypeId] = useState(doc.documentTypeId);
-  const [tagsText, setTagsText] = useState(doc.tags.join(', '));
   const [notes, setNotes] = useState(doc.notes);
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagColor, setNewTagColor] = useState(TAG_COLOR_PALETTE[0].value);
+  const [tagsList, setTagsList] = useState<Array<{ name: string; color: string }>>(doc.tags || []);
+  const [metadataList, setMetadataList] = useState<Array<{ key: string; value: string }>>(
+    Object.entries(doc.metadata || {}).map(([key, value]) => ({ key, value }))
+  );
+
   const [saving, setSaving] = useState(false);
   const [printing, setPrinting] = useState(false);
 
@@ -73,8 +90,9 @@ export function DocumentPreviewModal({
   useEffect(() => {
     setTitle(doc.title);
     setDocumentTypeId(doc.documentTypeId);
-    setTagsText(doc.tags.join(', '));
     setNotes(doc.notes);
+    setTagsList(doc.tags || []);
+    setMetadataList(Object.entries(doc.metadata || {}).map(([key, value]) => ({ key, value })));
   }, [doc]);
 
   useEffect(() => {
@@ -97,18 +115,17 @@ export function DocumentPreviewModal({
         } else if (doc.format === 'image') {
           createdUrl = URL.createObjectURL(blob);
           setImageUrl(createdUrl);
-        } else {
-          const lower = doc.originalFilename.toLowerCase();
-          if (lower.endsWith('.docx')) {
+        } else if (doc.format === 'text') {
+          if (doc.mimeType.includes('wordprocessingml') || doc.originalFilename.endsWith('.docx')) {
             const ab = await blob.arrayBuffer();
-            const extracted = await mammoth.extractRawText({ arrayBuffer: ab });
-            if (active) setTextContent(extracted.value || 'Document Word sans texte extractible.');
-          } else if (lower.endsWith('.txt')) {
-            const text = await blob.text();
-            if (active) setTextContent(text);
+            const res = await mammoth.extractRawText({ arrayBuffer: ab });
+            if (active) setTextContent(res.value || '[Document Word vide]');
           } else {
-            setTextContent(null);
+            const txt = await blob.text();
+            if (active) setTextContent(txt);
           }
+        } else {
+          setTextContent(null);
         }
       })
       .catch((err: any) => {
@@ -122,7 +139,7 @@ export function DocumentPreviewModal({
       active = false;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [doc.id, doc.format, doc.originalFilename]);
+  }, [doc.id, doc.format, doc.originalFilename, doc.mimeType]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -132,18 +149,60 @@ export function DocumentPreviewModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
+  const addTag = () => {
+    const name = newTagName.trim().toLowerCase();
+    if (!name) return;
+    if (tagsList.some((t) => t.name === name)) {
+      setNewTagName('');
+      return;
+    }
+    setTagsList((prev) => [...prev, { name, color: newTagColor }]);
+    setNewTagName('');
+  };
+
+  const removeTag = (index: number) => {
+    setTagsList((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const addMetadataField = () => {
+    setMetadataList((prev) => [...prev, { key: '', value: '' }]);
+  };
+
+  const updateMetadataField = (index: number, field: 'key' | 'value', val: string) => {
+    setMetadataList((prev) => {
+      const copy = [...prev];
+      copy[index] = { ...copy[index], [field]: val };
+      return copy;
+    });
+  };
+
+  const removeMetadataField = (index: number) => {
+    setMetadataList((prev) => prev.filter((_, i) => i !== index));
+  };
+
   const handleSaveMeta = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const tags = tagsText
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
-      const res = await api.updateDocument(doc.id, { title, documentTypeId, notes, tags });
+      const metadataObj: Record<string, string> = {};
+      for (const m of metadataList) {
+        const k = m.key.trim();
+        const v = m.value.trim();
+        if (k && v) {
+          metadataObj[k] = v;
+        }
+      }
+
+      const res = await api.updateDocument(doc.id, {
+        title,
+        documentTypeId,
+        notes,
+        tags: tagsList,
+        metadata: metadataObj,
+      });
       onUpdated(res.document);
       setEditing(false);
-      onToast('success', 'Métadonnées du document mises à jour.');
+      onToast('success', 'Métadonnées et tags mis à jour.');
     } catch (err: any) {
       onToast('error', err?.message || 'Impossible d’enregistrer les modifications.');
     } finally {
@@ -203,7 +262,18 @@ export function DocumentPreviewModal({
             </div>
           )}
 
-          {canPrint && !doc.deletedAt && (
+          {canDownload && (
+            <button
+              type="button"
+              onClick={() => downloadDocument(doc)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md text-xs font-semibold text-zinc-700 dark:text-zinc-200 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer"
+            >
+              <Download className="w-4 h-4" />
+              <span className="hidden sm:inline">Télécharger</span>
+            </button>
+          )}
+
+          {canPrint && (doc.format === 'pdf' || doc.format === 'image' || doc.format === 'text') && (
             <button
               type="button"
               disabled={printing}
@@ -211,17 +281,16 @@ export function DocumentPreviewModal({
                 setPrinting(true);
                 try {
                   await printDocument(doc);
-                } catch (e: any) {
-                  onToast('error', e?.message || 'Erreur lors de l’impression.');
+                } catch (err: any) {
+                  onToast('error', err?.message || 'Impression impossible.');
                 } finally {
                   setPrinting(false);
                 }
               }}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-50 cursor-pointer whitespace-nowrap"
+              className="p-1.5 rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer disabled:opacity-50"
               title="Imprimer"
             >
               <Printer className="w-4 h-4" />
-              <span className="hidden lg:inline">{printing ? 'Préparation...' : 'Imprimer'}</span>
             </button>
           )}
 
@@ -229,11 +298,10 @@ export function DocumentPreviewModal({
             <button
               type="button"
               onClick={() => onShare(doc)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold text-zinc-800 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer whitespace-nowrap"
+              className="p-1.5 rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
               title="Partager"
             >
               <Share2 className="w-4 h-4" />
-              <span className="hidden lg:inline">Partager</span>
             </button>
           )}
 
@@ -243,7 +311,7 @@ export function DocumentPreviewModal({
                 type="button"
                 onClick={() => onCopy(doc)}
                 className="p-1.5 rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                title="Copier vers le presse-papiers"
+                title="Copier"
               >
                 <Copy className="w-4 h-4" />
               </button>
@@ -251,32 +319,19 @@ export function DocumentPreviewModal({
                 type="button"
                 onClick={() => onCut(doc)}
                 className="p-1.5 rounded-md text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-                title="Couper / Déplacer"
+                title="Couper (Déplacer)"
               >
                 <Scissors className="w-4 h-4" />
               </button>
             </>
           )}
 
-          {canDownload && (
-            <button
-              type="button"
-              onClick={() =>
-                downloadDocument(doc).catch((e) => onToast('error', e?.message || 'Erreur de téléchargement.'))
-              }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold text-white bg-brand cursor-pointer whitespace-nowrap"
-            >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Télécharger</span>
-            </button>
-          )}
-
           {canTrash && !doc.deletedAt && (
             <button
               type="button"
               onClick={() => onTrash(doc)}
-              className="p-1.5 rounded-md text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
-              title="Envoyer à la corbeille"
+              className="p-1.5 rounded-md text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/50 cursor-pointer"
+              title="Mettre à la corbeille"
             >
               <Trash2 className="w-4 h-4" />
             </button>
@@ -348,7 +403,7 @@ export function DocumentPreviewModal({
         </div>
 
         {/* Metadata sidebar */}
-        <aside className="w-full lg:w-[340px] shrink-0 bg-white dark:bg-zinc-900 border-t lg:border-t-0 lg:border-l border-zinc-300 dark:border-zinc-700 overflow-y-auto p-5 space-y-5">
+        <aside className="w-full lg:w-[380px] shrink-0 bg-white dark:bg-zinc-900 border-t lg:border-t-0 lg:border-l border-zinc-300 dark:border-zinc-700 overflow-y-auto p-5 space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="font-display text-sm font-bold text-zinc-950 dark:text-zinc-50">
               Informations & Métadonnées
@@ -377,6 +432,7 @@ export function DocumentPreviewModal({
                   className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-zinc-950 dark:text-zinc-50"
                 />
               </div>
+
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Type de document</label>
                 <select
@@ -391,27 +447,115 @@ export function DocumentPreviewModal({
                   ))}
                 </select>
               </div>
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                  Tags (séparés par virgule)
-                </label>
-                <input
-                  type="text"
-                  value={tagsText}
-                  onChange={(e) => setTagsText(e.target.value)}
-                  placeholder="facture, urgent, 2026"
-                  className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-zinc-950 dark:text-zinc-50"
-                />
+
+              {/* Tags Editor */}
+              <div className="space-y-1.5 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
+                <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200">Tags colorés</label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {tagsList.map((tag, i) => (
+                    <span
+                      key={tag.name}
+                      style={{ backgroundColor: `${tag.color}20`, color: tag.color, borderColor: `${tag.color}50` }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold border"
+                    >
+                      <span>{tag.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeTag(i)}
+                        className="hover:opacity-75 cursor-pointer ml-0.5"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={newTagName}
+                    onChange={(e) => setNewTagName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addTag();
+                      }
+                    }}
+                    placeholder="Nouveau tag..."
+                    className="flex-1 px-2.5 py-1.5 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs"
+                  />
+                  <select
+                    value={newTagColor}
+                    onChange={(e) => setNewTagColor(e.target.value)}
+                    className="px-2 py-1.5 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs font-semibold"
+                  >
+                    {TAG_COLOR_PALETTE.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={addTag}
+                    className="px-2.5 py-1.5 rounded text-xs font-semibold text-white bg-zinc-800 dark:bg-zinc-700"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
+
+              {/* Custom Metadata Editor */}
+              <div className="space-y-2 p-3 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200">Métadonnées personnalisées</label>
+                  <button
+                    type="button"
+                    onClick={addMetadataField}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Ajouter</span>
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  {metadataList.map((m, i) => (
+                    <div key={i} className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={m.key}
+                        onChange={(e) => updateMetadataField(i, 'key', e.target.value)}
+                        placeholder="Clé"
+                        className="w-1/3 px-2 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs"
+                      />
+                      <input
+                        type="text"
+                        value={m.value}
+                        onChange={(e) => updateMetadataField(i, 'value', e.target.value)}
+                        placeholder="Valeur"
+                        className="flex-1 px-2 py-1 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removeMetadataField(i)}
+                        className="p-1 text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">Description / Notes</label>
                 <textarea
-                  rows={4}
+                  rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm text-zinc-950 dark:text-zinc-50"
                 />
               </div>
+
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
@@ -460,6 +604,40 @@ export function DocumentPreviewModal({
                   {doc.originalFilename}
                 </dd>
               </div>
+
+              {/* Tags Display */}
+              {doc.tags && doc.tags.length > 0 && (
+                <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                  <dt className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1">Tags colorés</dt>
+                  <dd className="flex flex-wrap gap-1.5">
+                    {doc.tags.map((t) => (
+                      <span
+                        key={t.name}
+                        style={{ backgroundColor: `${t.color}20`, color: t.color, borderColor: `${t.color}50` }}
+                        className="px-2.5 py-0.5 rounded-full text-xs font-bold border"
+                      >
+                        {t.name}
+                      </span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+
+              {/* Custom Metadata Display */}
+              {doc.metadata && Object.keys(doc.metadata).length > 0 && (
+                <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                  <dt className="text-xs font-semibold text-zinc-600 dark:text-zinc-400 mb-1.5">Métadonnées personnalisées</dt>
+                  <dd className="grid grid-cols-2 gap-2 text-xs">
+                    {Object.entries(doc.metadata).map(([k, v]) => (
+                      <div key={k} className="p-2 rounded bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/60">
+                        <span className="font-semibold text-zinc-500 dark:text-zinc-400 block">{k}</span>
+                        <span className="font-medium text-zinc-900 dark:text-zinc-100 truncate block">{v}</span>
+                      </div>
+                    ))}
+                  </dd>
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
                 <div>
                   <dt className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Auteur</dt>
@@ -472,14 +650,7 @@ export function DocumentPreviewModal({
                   </dd>
                 </div>
               </div>
-              {doc.tags.length > 0 && (
-                <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
-                  <dt className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Mots-clés</dt>
-                  <dd className="mt-1 text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
-                    {doc.tags.join(' · ')}
-                  </dd>
-                </div>
-              )}
+
               <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
                 <dt className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">Description / Notes</dt>
                 <dd className="mt-1 text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed whitespace-pre-wrap">

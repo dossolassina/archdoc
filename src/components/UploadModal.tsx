@@ -15,6 +15,16 @@ interface UploadModalProps {
 
 const ACCEPTED_EXT = '.pdf,.jpg,.jpeg,.png,.webp,.txt,.doc,.docx';
 
+const TAG_COLOR_PALETTE = [
+  { label: 'Bleu', value: '#3B82F6' },
+  { label: 'Vert', value: '#10B981' },
+  { label: 'Orange', value: '#F59E0B' },
+  { label: 'Violet', value: '#8B5CF6' },
+  { label: 'Rose', value: '#F43F5E' },
+  { label: 'Cyan', value: '#06B6D4' },
+  { label: 'Gris', value: '#64748B' },
+];
+
 export function UploadModal({
   subCompanyId,
   destinationPath,
@@ -27,8 +37,15 @@ export function UploadModal({
   const [files, setFiles] = useState<File[]>(initialFiles);
   const [documentTypeId, setDocumentTypeId] = useState(documentTypes[0]?.id || '');
   const [title, setTitle] = useState('');
-  const [tags, setTags] = useState('');
   const [notes, setNotes] = useState('');
+
+  // Colored tags state
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagColor, setNewTagColor] = useState(TAG_COLOR_PALETTE[0].value);
+  const [tagsList, setTagsList] = useState<Array<{ name: string; color: string }>>([
+    { name: 'archive', color: '#3B82F6' },
+  ]);
+
   const [dragging, setDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +62,21 @@ export function UploadModal({
     if (e.dataTransfer.files?.length) {
       appendFiles(e.dataTransfer.files);
     }
+  };
+
+  const addTag = () => {
+    const name = newTagName.trim().toLowerCase();
+    if (!name) return;
+    if (tagsList.some((t) => t.name === name)) {
+      setNewTagName('');
+      return;
+    }
+    setTagsList((prev) => [...prev, { name, color: newTagColor }]);
+    setNewTagName('');
+  };
+
+  const removeTag = (index: number) => {
+    setTagsList((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -64,7 +96,7 @@ export function UploadModal({
         subCompanyId,
         documentTypeId,
         title: title.trim() || undefined,
-        tags: tags.trim() || undefined,
+        tags: tagsList,
         notes: notes.trim() || undefined,
         files,
       });
@@ -117,7 +149,7 @@ export function UploadModal({
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             onClick={() => inputRef.current?.click()}
-            className={`p-6 rounded-xl border-2 border-dashed text-center transition-colors cursor-pointer ${
+            className={`p-5 rounded-xl border-2 border-dashed text-center transition-colors cursor-pointer ${
               dragging
                 ? 'border-brand bg-brand-soft'
                 : 'border-slate-300 dark:border-slate-700 hover:border-slate-400 dark:hover:border-slate-500 bg-slate-50 dark:bg-slate-950/60'
@@ -134,19 +166,19 @@ export function UploadModal({
                 e.target.value = '';
               }}
             />
-            <Upload className="w-7 h-7 mx-auto text-slate-400" />
+            <Upload className="w-6 h-6 mx-auto text-slate-400" />
             <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
               Glissez-déposez vos fichiers ici ou cliquez pour parcourir
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Formats acceptés : PDF, JPG, PNG, WEBP, TXT, DOC, DOCX (max. 25 Mo / fichier)
+              PDF, JPG, PNG, WEBP, TXT, DOC, DOCX (max. 25 Mo / fichier)
             </p>
           </div>
 
           {files.length > 0 && (
-            <div className="space-y-1.5 max-h-40 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
+            <div className="space-y-1 max-h-32 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg p-1">
               {files.map((f, idx) => (
-                <div key={`${f.name}-${idx}`} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                <div key={`${f.name}-${idx}`} className="px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span className="truncate text-slate-800 dark:text-slate-200 font-medium">{f.name}</span>
@@ -165,27 +197,27 @@ export function UploadModal({
             </div>
           )}
 
-          {/* Mandatory Document Type */}
-          <div className="space-y-1.5">
-            <label htmlFor="upload-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Type de document <span className="text-red-500">*</span>
-            </label>
-            <select
-              id="upload-type"
-              required
-              value={documentTypeId}
-              onChange={(e) => setDocumentTypeId(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
-            >
-              {documentTypes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
+          {/* Type & Title */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label htmlFor="upload-type" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                Type de document <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="upload-type"
+                required
+                value={documentTypeId}
+                onChange={(e) => setDocumentTypeId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
+              >
+                {documentTypes.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div className="space-y-1.5">
               <label htmlFor="upload-title" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
                 Titre personnalisé (optionnel)
@@ -195,23 +227,71 @@ export function UploadModal({
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Sinon nom du fichier"
+                placeholder="Sinon nom d’origine du fichier"
                 className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
+          </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="upload-tags" className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Tags (optionnel, séparés par virgule)
-              </label>
+          {/* Colored Tags System */}
+          <div className="space-y-2 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950/40">
+            <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
+              Tags colorés
+            </label>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {tagsList.map((tag, i) => (
+                <span
+                  key={tag.name}
+                  style={{ backgroundColor: `${tag.color}20`, color: tag.color, borderColor: `${tag.color}50` }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border"
+                >
+                  <span>{tag.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => removeTag(i)}
+                    className="hover:opacity-75 cursor-pointer ml-0.5"
+                    aria-label={`Supprimer tag ${tag.name}`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              {tagsList.length === 0 && (
+                <span className="text-xs text-slate-400 italic">Aucun tag associé</span>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
               <input
-                id="upload-tags"
                 type="text"
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
-                placeholder="urgent, facture, banque"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
+                value={newTagName}
+                onChange={(e) => setNewTagName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addTag();
+                  }
+                }}
+                placeholder="Ajouter un tag (ex: urgent, compta)..."
+                className="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100"
               />
+              <select
+                value={newTagColor}
+                onChange={(e) => setNewTagColor(e.target.value)}
+                className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-slate-200"
+              >
+                {TAG_COLOR_PALETTE.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={addTag}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 cursor-pointer"
+              >
+                Ajouter
+              </button>
             </div>
           </div>
 
@@ -221,10 +301,10 @@ export function UploadModal({
             </label>
             <textarea
               id="upload-notes"
-              rows={3}
+              rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Référence, numéro de chèque, contexte du courrier..."
+              placeholder="Contexte, résumé ou détails importants..."
               className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
             />
           </div>

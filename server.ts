@@ -140,6 +140,42 @@ function getSubCompanyHierarchy(subCompanyId: string): {
   return row ?? null;
 }
 
+function parseDocumentTags(raw: string): Array<{ name: string; color: string }> {
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .map((item) => {
+        if (typeof item === 'string') {
+          return { name: item, color: '#3B82F6' };
+        }
+        return {
+          name: String(item.name || ''),
+          color: String(item.color || '#3B82F6'),
+        };
+      })
+      .filter((t) => t.name.trim().length > 0);
+  } catch {
+    return [];
+  }
+}
+
+function parseDocumentMetadata(raw: string): Record<string, string> {
+  try {
+    const obj = JSON.parse(raw);
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+    const res: Record<string, string> = {};
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof k === 'string' && v !== null && v !== undefined) {
+        res[k] = String(v);
+      }
+    }
+    return res;
+  } catch {
+    return {};
+  }
+}
+
 function mapDocumentRow(row: any): DocumentRecord {
   return {
     id: row.id,
@@ -152,7 +188,8 @@ function mapDocumentRow(row: any): DocumentRecord {
     documentTypeId: row.document_type_id,
     documentTypeLabel: row.document_type_label,
     documentTypeColor: row.document_type_color,
-    tags: safeJsonArray(row.tags_json),
+    tags: parseDocumentTags(row.tags_json),
+    metadata: parseDocumentMetadata(row.metadata_json),
     notes: row.notes || '',
     authorId: row.author_id || '',
     authorName: row.author_name || 'Système',
@@ -707,7 +744,7 @@ async function startServer() {
             ensureZipDir([clsSeg, yearSeg, monthSeg, compSeg]);
 
             for (const sub of company.subCompanies) {
-              const subSeg = sanitizeFsSegment(sub.name, 'Sous_entreprise');
+              const subSeg = sanitizeFsSegment(sub.name, 'Groupe');
               const folderSegments = ensureZipDir([clsSeg, yearSeg, monthSeg, compSeg, subSeg]);
               const docs = docsBySubCompany.get(sub.id) || [];
 
@@ -854,7 +891,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // Structure CRUD (Classeur -> Année -> Mois -> Entreprise -> Sous-entreprise)
+  // Structure CRUD (Classeur -> Année -> Mois -> Entreprise -> Groupe)
   app.post('/api/structure/years', requireAuth, requirePermission('manageStructure'), (req: AuthedRequest, res) => {
     const label = typeof req.body?.label === 'string' ? req.body.label.trim() : '';
     if (!/^\d{4}$/.test(label)) {
@@ -1169,14 +1206,14 @@ async function startServer() {
     const companyId = typeof req.body?.companyId === 'string' ? req.body.companyId : '';
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (!companyId || name.length < 2) {
-      res.status(400).json({ error: 'Le nom de la sous-entreprise doit contenir au moins 2 caractères.' });
+      res.status(400).json({ error: 'Le nom du groupe doit contenir au moins 2 caractères.' });
       return;
     }
     const dup = db
       .prepare('SELECT id FROM sub_companies WHERE company_id = ? AND lower(name) = lower(?)')
       .get(companyId, name);
     if (dup) {
-      res.status(409).json({ error: `La sous-entreprise « ${name} » existe déjà dans cette entreprise.` });
+      res.status(409).json({ error: `Le groupe « ${name} » existe déjà dans cette entreprise.` });
       return;
     }
     const id = createId('sub');
@@ -1192,7 +1229,7 @@ async function startServer() {
       username: req.user!.username,
       userFullName: req.user!.fullName,
       action: 'structure.sub_company_create',
-      actionLabel: 'Création de sous-entreprise',
+      actionLabel: 'Création de groupe',
       category: 'structure',
       targetType: 'sub_company',
       targetId: id,
@@ -1204,12 +1241,12 @@ async function startServer() {
   app.patch('/api/structure/sub-companies/:id', requireAuth, requirePermission('manageStructure'), (req: AuthedRequest, res) => {
     const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
     if (name.length < 2) {
-      res.status(400).json({ error: 'Le nom de la sous-entreprise doit contenir au moins 2 caractères.' });
+      res.status(400).json({ error: 'Le nom du groupe doit contenir au moins 2 caractères.' });
       return;
     }
     const result = db.prepare('UPDATE sub_companies SET name = ? WHERE id = ?').run(name, req.params.id);
     if (result.changes === 0) {
-      res.status(404).json({ error: 'Sous-entreprise introuvable.' });
+      res.status(404).json({ error: 'Groupe introuvable.' });
       return;
     }
     syncUploadDirectoryTree();
@@ -1218,7 +1255,7 @@ async function startServer() {
       username: req.user!.username,
       userFullName: req.user!.fullName,
       action: 'structure.sub_company_rename',
-      actionLabel: 'Renommage de sous-entreprise',
+      actionLabel: 'Renommage de groupe',
       category: 'structure',
       targetType: 'sub_company',
       targetId: req.params.id,
@@ -1232,7 +1269,7 @@ async function startServer() {
       | { name: string }
       | undefined;
     if (!existing) {
-      res.status(404).json({ error: 'Sous-entreprise introuvable.' });
+      res.status(404).json({ error: 'Groupe introuvable.' });
       return;
     }
     deleteDocumentsForSubtree('sub_company', req.params.id);
@@ -1243,7 +1280,7 @@ async function startServer() {
       username: req.user!.username,
       userFullName: req.user!.fullName,
       action: 'structure.sub_company_delete',
-      actionLabel: 'Suppression de sous-entreprise',
+      actionLabel: 'Suppression de groupe',
       category: 'structure',
       targetType: 'sub_company',
       targetId: req.params.id,
@@ -1304,6 +1341,11 @@ async function startServer() {
     if (typeof dateFrom === 'string' && dateFrom) {
       conditions.push('substr(d.created_at, 1, 10) >= ?');
       params.push(dateFrom);
+    }
+    const tag = typeof req.query.tag === 'string' ? req.query.tag.trim() : '';
+    if (tag) {
+      conditions.push('lower(d.tags_json) LIKE ?');
+      params.push(`%${tag.toLowerCase()}%`);
     }
     if (typeof dateTo === 'string' && dateTo) {
       conditions.push('substr(d.created_at, 1, 10) <= ?');
@@ -1411,7 +1453,7 @@ async function startServer() {
       if (!subCompanyId) {
         cleanupFiles();
         res.status(400).json({
-          error: 'Règle métier : les documents ne peuvent être déposés qu’à l’intérieur d’une sous-entreprise.',
+          error: 'Règle métier : les documents ne peuvent être déposés qu’à l’intérieur d’un groupe.',
         });
         return;
       }
@@ -1419,12 +1461,12 @@ async function startServer() {
       const hierarchy = getSubCompanyHierarchy(subCompanyId);
       if (!hierarchy) {
         cleanupFiles();
-        res.status(404).json({ error: 'Sous-entreprise cible introuvable.' });
+        res.status(404).json({ error: 'Groupe cible introuvable.' });
         return;
       }
       if (!canAccessSubCompany(req.user!, hierarchy.companyId, hierarchy.subCompanyId)) {
         cleanupFiles();
-        res.status(403).json({ error: 'Accès refusé pour cette sous-entreprise.' });
+        res.status(403).json({ error: 'Accès refusé pour ce groupe.' });
         return;
       }
 
@@ -1455,12 +1497,34 @@ async function startServer() {
 
       const customTitle = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
       const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim() : '';
-      const tagsRaw: string = typeof req.body?.tags === 'string' ? req.body.tags : '';
-      const tags = tagsRaw
-        .split(',')
-        .map((t: string) => t.trim())
-        .filter(Boolean)
-        .slice(0, 12);
+      const tagsRaw = req.body?.tags;
+      let tags: Array<{ name: string; color: string }> = [];
+      if (typeof tagsRaw === 'string') {
+        try {
+          const parsed = JSON.parse(tagsRaw);
+          if (Array.isArray(parsed)) {
+            tags = parsed.map((t: any) => ({ name: String(t?.name || '').trim(), color: String(t?.color || '#3B82F6') })).filter((t: any) => t.name.length > 0);
+          } else {
+            tags = tagsRaw.split(',').map((t: string) => t.trim()).filter(Boolean).map((name: string) => ({ name, color: '#3B82F6' }));
+          }
+        } catch {
+          tags = tagsRaw.split(',').map((t: string) => t.trim()).filter(Boolean).map((name: string) => ({ name, color: '#3B82F6' }));
+        }
+      } else if (Array.isArray(tagsRaw)) {
+        tags = tagsRaw.map((t: any) => ({ name: String(t?.name || '').trim(), color: String(t?.color || '#3B82F6') })).filter((t: any) => t.name.length > 0);
+      }
+
+      const metadataRaw = req.body?.metadata;
+      let metadata: Record<string, string> = {};
+      if (typeof metadataRaw === 'string') {
+        try {
+          metadata = JSON.parse(metadataRaw);
+        } catch {
+          metadata = {};
+        }
+      } else if (metadataRaw && typeof metadataRaw === 'object' && !Array.isArray(metadataRaw)) {
+        metadata = metadataRaw;
+      }
 
       const now = new Date().toISOString();
       const createdIds: string[] = [];
@@ -1468,8 +1532,8 @@ async function startServer() {
       const insertStmt = db.prepare(
         `INSERT INTO documents (
           id, sub_company_id, title, original_filename, stored_filename, format, mime_type,
-          size_bytes, document_type_id, tags_json, notes, author_id, author_name, created_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          size_bytes, document_type_id, tags_json, metadata_json, notes, author_id, author_name, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       );
 
       try {
@@ -1503,6 +1567,7 @@ async function startServer() {
             f.size,
             documentTypeId,
             JSON.stringify(tags),
+            JSON.stringify(metadata),
             notes,
             req.user!.id,
             req.user!.fullName,
@@ -1564,8 +1629,12 @@ async function startServer() {
         : existing.document_type_id;
     const notes = typeof req.body?.notes === 'string' ? req.body.notes.trim() : existing.notes;
     const tags = Array.isArray(req.body?.tags)
-      ? req.body.tags.filter((t: unknown): t is string => typeof t === 'string' && t.trim().length > 0).map((t: string) => t.trim())
-      : safeJsonArray(existing.tags_json);
+      ? req.body.tags.map((t: any) => ({ name: String(t?.name || '').trim(), color: String(t?.color || '#3B82F6') })).filter((t: any) => t.name.length > 0)
+      : parseDocumentTags(existing.tags_json);
+
+    const metadata = req.body?.metadata && typeof req.body.metadata === 'object' && !Array.isArray(req.body.metadata)
+      ? req.body.metadata
+      : parseDocumentMetadata(existing.metadata_json);
 
     const typeExists = db.prepare('SELECT id FROM document_types WHERE id = ?').get(documentTypeId);
     if (!typeExists) {
@@ -1573,11 +1642,12 @@ async function startServer() {
       return;
     }
 
-    db.prepare('UPDATE documents SET title = ?, document_type_id = ?, notes = ?, tags_json = ? WHERE id = ?').run(
+    db.prepare('UPDATE documents SET title = ?, document_type_id = ?, notes = ?, tags_json = ?, metadata_json = ? WHERE id = ?').run(
       title,
       documentTypeId,
       notes,
       JSON.stringify(tags),
+      JSON.stringify(metadata),
       req.params.id
     );
 
@@ -1671,11 +1741,11 @@ async function startServer() {
 
     const targetHierarchy = getSubCompanyHierarchy(targetSubCompanyId);
     if (!targetHierarchy) {
-      res.status(404).json({ error: 'Sous-entreprise de destination introuvable.' });
+      res.status(404).json({ error: 'Groupe de destination introuvable.' });
       return;
     }
     if (!canAccessSubCompany(user, targetHierarchy.companyId, targetHierarchy.subCompanyId)) {
-      res.status(403).json({ error: 'Accès refusé pour la sous-entreprise de destination.' });
+      res.status(403).json({ error: 'Accès refusé pour le groupe de destination.' });
       return;
     }
 

@@ -177,7 +177,8 @@ export const api = {
     subCompanyId: string;
     documentTypeId: string;
     title?: string;
-    tags?: string;
+    tags?: Array<{ name: string; color: string }> | string;
+    metadata?: Record<string, string>;
     notes?: string;
     files: File[];
   }) => {
@@ -185,7 +186,19 @@ export const api = {
     form.append('subCompanyId', payload.subCompanyId);
     form.append('documentTypeId', payload.documentTypeId);
     if (payload.title) form.append('title', payload.title);
-    if (payload.tags) form.append('tags', payload.tags);
+    if (payload.tags) {
+      if (typeof payload.tags === 'string') {
+        const tagArr = payload.tags
+          .split(',')
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .map((name) => ({ name, color: '#3B82F6' }));
+        form.append('tags', JSON.stringify(tagArr));
+      } else {
+        form.append('tags', JSON.stringify(payload.tags));
+      }
+    }
+    if (payload.metadata) form.append('metadata', JSON.stringify(payload.metadata));
     if (payload.notes) form.append('notes', payload.notes);
     for (const file of payload.files) {
       form.append('files', file);
@@ -198,7 +211,13 @@ export const api = {
 
   updateDocument: (
     id: string,
-    payload: { title?: string; documentTypeId?: string; notes?: string; tags?: string[] }
+    payload: {
+      title?: string;
+      documentTypeId?: string;
+      notes?: string;
+      tags?: Array<{ name: string; color: string }>;
+      metadata?: Record<string, string>;
+    }
   ) =>
     apiRequest<{ document: DocumentRecord }>(`/api/documents/${id}`, {
       method: 'PATCH',

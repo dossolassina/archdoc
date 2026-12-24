@@ -270,7 +270,7 @@ export function SidebarTree({
               >
                 <Search className="w-3.5 h-3.5" />
               </button>
-              <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate">
+              <span className="text-base font-extrabold text-zinc-900 dark:text-zinc-100 truncate">
                 BIBLIOTHEQUE
               </span>
             </div>

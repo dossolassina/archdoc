@@ -155,6 +155,7 @@ export function ExplorerView({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [typeFilter, setTypeFilter] = useState('');
   const [formatFilter, setFormatFilter] = useState<'' | DocumentFormat>('');
+  const [tagFilter, setTagFilter] = useState('');
   const [draggingOver, setDraggingOver] = useState(false);
 
   // Context menu & action menu state
@@ -263,7 +264,7 @@ export function ExplorerView({
   // Reset to page 1 when switching folder or changing filters/sort
   useEffect(() => {
     setPage(1);
-  }, [nodeId, typeFilter, formatFilter, sortKey, sortDir]);
+  }, [nodeId, typeFilter, formatFilter, tagFilter, sortKey, sortDir]);
 
   // Load paginated documents from server when inside a sub-company
   useEffect(() => {
@@ -281,6 +282,7 @@ export function ExplorerView({
         subCompanyId: nodeId,
         documentTypeId: typeFilter || undefined,
         format: formatFilter || undefined,
+        tag: tagFilter || undefined,
         page,
         pageSize,
         sortBy: sortKey,
@@ -303,7 +305,7 @@ export function ExplorerView({
     return () => {
       active = false;
     };
-  }, [level, nodeId, typeFilter, formatFilter, page, pageSize, sortKey, sortDir, refreshTick]);
+  }, [level, nodeId, typeFilter, formatFilter, tagFilter, page, pageSize, sortKey, sortDir, refreshTick]);
 
   // Dismiss context menu on click outside or Escape
   useEffect(() => {
@@ -407,7 +409,7 @@ export function ExplorerView({
           onToast('success', `Entreprise « ${folderInput.trim()} » créée.`);
         } else if (folderDialog.targetType === 'sub_company' && folderDialog.parentId) {
           await api.createSubCompany(folderDialog.parentId, folderInput.trim());
-          onToast('success', `Sous-entreprise « ${folderInput.trim()} » créée.`);
+          onToast('success', `Groupe « ${folderInput.trim()} » créé.`);
         }
       } else if (folderDialog.kind === 'rename' && folderDialog.itemId) {
         if (folderDialog.targetType === 'year') await api.renameYear(folderDialog.itemId, folderInput.trim());
@@ -450,7 +452,7 @@ export function ExplorerView({
         : level === 'month'
           ? 'Nouvelle entreprise'
           : level === 'company'
-            ? 'Nouvelle sous-entreprise'
+            ? 'Nouveau groupe'
             : null;
 
   return (
@@ -562,7 +564,7 @@ export function ExplorerView({
             {level === 'year' && `Exercice ${resolved.year?.label || ''}`}
             {level === 'month' && `${resolved.month?.label || ''} ${resolved.year?.label || ''}`}
             {level === 'company' && (resolved.company?.name || 'Entreprise')}
-            {level === 'sub_company' && (resolved.subCompany?.name || 'Sous-entreprise')}
+            {level === 'sub_company' && (resolved.subCompany?.name || 'Groupe')}
           </h1>
         </div>
 
@@ -661,7 +663,7 @@ export function ExplorerView({
             icon: 'month',
           }))}
           emptyTitle={`Aucun mois dans ${resolved.year.label}`}
-          emptySubtitle="Ajoutez un mois pour y classer vos entreprises et sous-entreprises."
+          emptySubtitle="Ajoutez un mois pour y classer vos entreprises et groupes."
           canManage={canManageStructure}
           onOpen={(id) => onNavigateLevel('month', id)}
           onRename={(id, current) => {
@@ -679,11 +681,11 @@ export function ExplorerView({
           items={resolved.month.companies.map((c) => ({
             id: c.id,
             title: c.name,
-            subtitle: `${c.subCompanies.length} sous-entreprise${c.subCompanies.length > 1 ? 's' : ''}`,
+            subtitle: `${c.subCompanies.length} groupe${c.subCompanies.length > 1 ? 's' : ''}`,
             icon: 'company',
           }))}
           emptyTitle={`Aucune entreprise en ${resolved.month.label}`}
-          emptySubtitle="Créez une entreprise puis ses sous-entreprises afin d’archiver vos documents."
+          emptySubtitle="Créez une entreprise puis ses groupes afin d’archiver vos documents."
           canManage={canManageStructure}
           onOpen={(id) => onNavigateLevel('company', id)}
           onRename={(id, current) => {
@@ -704,8 +706,8 @@ export function ExplorerView({
             subtitle: `${sc.documentCount} document${sc.documentCount > 1 ? 's' : ''}`,
             icon: 'sub_company',
           }))}
-          emptyTitle={`Aucune sous-entreprise dans ${resolved.company.name}`}
-          emptySubtitle="Créez une sous-entreprise (filiale, agence, direction) pour pouvoir téléverser ou numériser des documents."
+          emptyTitle={`Aucun groupe dans ${resolved.company.name}`}
+          emptySubtitle="Créez un groupe (filiale, agence, direction) pour pouvoir téléverser ou numériser des documents."
           canManage={canManageStructure}
           onOpen={(id) => onNavigateLevel('sub_company', id)}
           onRename={(id, current) => {
@@ -714,7 +716,7 @@ export function ExplorerView({
           }}
           onDelete={(id, name) => setConfirmDeleteFolder({ targetType: 'sub_company', id, name })}
           onCreate={openCreateChildDialog}
-          createLabel="Créer une sous-entreprise"
+          createLabel="Créer un groupe"
         />
       )}
 
@@ -749,6 +751,14 @@ export function ExplorerView({
                 <option value="image">Images</option>
                 <option value="text">Texte / Word</option>
               </select>
+
+              <input
+                type="text"
+                value={tagFilter}
+                onChange={(e) => setTagFilter(e.target.value)}
+                placeholder="Filtrer par tag..."
+                className="px-3 py-1.5 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-950 text-[13px] font-medium text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400"
+              />
 
               {selectedDocs.length > 0 && (
                 <div className="flex flex-wrap items-center gap-1.5 pl-2 ml-1 border-l border-zinc-300 dark:border-zinc-700">
@@ -859,7 +869,7 @@ export function ExplorerView({
               <div className="max-w-md mx-auto">
                 <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
                   {!typeFilter && !formatFilter
-                    ? 'Cette sous-entreprise ne contient aucun document'
+                    ? 'Ce groupe ne contient aucun document'
                     : 'Aucun document ne correspond aux filtres actifs'}
                 </h2>
               </div>
@@ -950,9 +960,24 @@ export function ExplorerView({
                               ) : (
                                 <FileText className="w-4 h-4 shrink-0 text-zinc-600 dark:text-zinc-400 group-hover:text-brand" />
                               )}
-                              <p className="font-semibold text-zinc-950 dark:text-zinc-50 group-hover:text-brand truncate">
-                                {doc.title}
-                              </p>
+                              <div className="min-w-0 flex-1 flex items-center gap-2">
+                                <p className="font-semibold text-zinc-950 dark:text-zinc-50 group-hover:text-brand truncate">
+                                  {doc.title}
+                                </p>
+                                {doc.tags && doc.tags.length > 0 && (
+                                  <div className="hidden md:flex items-center gap-1 shrink-0">
+                                    {doc.tags.slice(0, 2).map((t) => (
+                                      <span
+                                        key={t.name}
+                                        style={{ backgroundColor: `${t.color}20`, color: t.color, borderColor: `${t.color}50` }}
+                                        className="px-1.5 py-0.5 rounded text-[10px] font-bold border truncate"
+                                      >
+                                        {t.name}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             </button>
                           </td>
                           <td className="py-3.5 px-3 whitespace-nowrap text-[13px] font-bold" style={{ color: doc.documentTypeColor }}>
@@ -1055,11 +1080,24 @@ export function ExplorerView({
                         <button
                           type="button"
                           onClick={() => onPreviewDocument(doc)}
-                          className="text-left cursor-pointer"
+                          className="text-left cursor-pointer space-y-1.5"
                         >
                           <h3 className="text-sm font-bold text-zinc-950 dark:text-zinc-50 line-clamp-2 hover:text-brand">
                             {doc.title}
                           </h3>
+                          {doc.tags && doc.tags.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {doc.tags.map((t) => (
+                                <span
+                                  key={t.name}
+                                  style={{ backgroundColor: `${t.color}20`, color: t.color, borderColor: `${t.color}50` }}
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-bold border"
+                                >
+                                  {t.name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
                         </button>
                         <div className="pt-1 flex items-center justify-between gap-2 text-xs">
                           <span className="font-bold truncate" style={{ color: doc.documentTypeColor }}>
@@ -1193,7 +1231,7 @@ export function ExplorerView({
                       },
                     ],
                   });
-                  onToast('info', `« ${contextMenu.doc.title} » coupé. Ouvrez une sous-entreprise pour coller.`);
+                  onToast('info', `« ${contextMenu.doc.title} » coupé. Ouvrez un groupe pour coller.`);
                   setContextMenu(null);
                 }}
                 className="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-zinc-900 dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
@@ -1250,7 +1288,7 @@ export function ExplorerView({
                     ? 'Ajouter un mois'
                     : folderDialog.targetType === 'company'
                       ? 'Nouvelle entreprise'
-                      : 'Nouvelle sous-entreprise'
+                      : 'Nouveau groupe'
                 : 'Renommer le dossier'}
             </h3>
 

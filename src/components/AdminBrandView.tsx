@@ -430,7 +430,7 @@ export function AdminBrandView({
       onToast(
         'success',
         initialSubCompanyName.trim().length >= 2
-          ? `Entreprise « ${created.name} » et sous-entreprise « ${initialSubCompanyName.trim()} » ajoutées.`
+          ? `Entreprise « ${created.name} » et groupe « ${initialSubCompanyName.trim()} » ajoutés.`
           : `Entreprise « ${created.name} » ajoutée.`
       );
       onStructureUpdated();
@@ -466,16 +466,16 @@ export function AdminBrandView({
   const handleAddSubCompany = async (companyId: string) => {
     const subName = (newSubInputs[companyId] || '').trim();
     if (subName.length < 2) {
-      onToast('error', 'Le nom de la sous-entreprise doit contenir au moins 2 caractères.');
+      onToast('error', 'Le nom du groupe doit contenir au moins 2 caractères.');
       return;
     }
     try {
       await api.createSubCompany(companyId, subName);
       setNewSubInputs((prev) => ({ ...prev, [companyId]: '' }));
-      onToast('success', `Sous-entreprise « ${subName} » ajoutée.`);
+      onToast('success', `Groupe « ${subName} » ajouté.`);
       onStructureUpdated();
     } catch (err: any) {
-      onToast('error', err?.message || 'Ajout de sous-entreprise impossible.');
+      onToast('error', err?.message || 'Ajout de groupe impossible.');
     }
   };
 
@@ -617,7 +617,7 @@ export function AdminBrandView({
           <div className="flex items-center gap-3">
             <Building2 className="w-5 h-5 text-brand shrink-0" />
             <h2 className="font-display text-base font-bold text-zinc-950 dark:text-zinc-50">
-              Gestion des entreprises & filiales
+              Gestion des entreprises & groupes
             </h2>
           </div>
 
@@ -760,7 +760,7 @@ export function AdminBrandView({
 
           <div className="md:col-span-2 space-y-1">
             <label className="block text-xs font-semibold text-zinc-800 dark:text-zinc-200">
-              Sous-entreprise
+              Groupe
             </label>
             <input
               type="text"
@@ -872,7 +872,7 @@ export function AdminBrandView({
                         </div>
                       ) : (
                         <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-                          Aucune sous-entreprise (ajoutez-en une pour déposer des documents).
+                          Aucun groupe (ajoutez-en un pour déposer des documents).
                         </p>
                       )}
 
@@ -889,7 +889,7 @@ export function AdminBrandView({
                               handleAddSubCompany(company.id);
                             }
                           }}
-                          placeholder="Ajouter une sous-entreprise..."
+                          placeholder="Ajouter un groupe..."
                           className="flex-1 px-2.5 py-1.5 rounded border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs text-zinc-950 dark:text-zinc-50"
                         />
                         <button
@@ -897,7 +897,7 @@ export function AdminBrandView({
                           onClick={() => handleAddSubCompany(company.id)}
                           className="px-2.5 py-1.5 rounded text-xs font-semibold border border-zinc-400 dark:border-zinc-600 text-zinc-900 dark:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer whitespace-nowrap"
                         >
-                          + Filiale
+                          + Groupe
                         </button>
                       </div>
                     </div>
@@ -1277,7 +1277,7 @@ export function AdminBrandView({
               Supprimer « {confirmDeleteClassification.name} » ?
             </h3>
             <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-              Toutes les années, entreprises, sous-entreprises et documents de ce classeur seront définitivement supprimés.
+              Toutes les années, entreprises, groupes et documents de ce classeur seront définitivement supprimés.
             </p>
             <div className="flex justify-end gap-2 pt-2">
               <button
@@ -1316,7 +1316,7 @@ export function AdminBrandView({
                 </h3>
                 <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300 leading-relaxed">
                   Cette action supprimera définitivement tous les documents, classeurs, années, entreprises,
-                  sous-entreprises, partages, utilisateurs secondaires, l’historique de traçabilité et les réglages de
+                  groupes, partages, utilisateurs secondaires, l’historique de traçabilité et les réglages de
                   personnalisation. Seul votre compte administrateur actif sera conservé.
                 </p>
               </div>

@@ -51,3 +51,13 @@ Cela signifie que tous vos documents, l'arborescence physique (`data/uploads/...
   ```bash
   docker compose stop
   ```
+
+---
+
+## 5. Compte Administrateur par défaut
+
+Lors de la première connexion à l'application, utilisez les identifiants du compte Super Administrateur ci-dessous :
+
+- **Identifiant :** `administrateur`
+- **Mot de passe :** `administrateur` *(modifiable via la variable d'environnement `ADMIN_DEFAULT_PASSWORD` ou depuis l'interface d'administration après connexion)*
+

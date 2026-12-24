@@ -17,7 +17,7 @@ const PERMISSION_META: Array<{ key: keyof UserPermissions; label: string; desc: 
   { key: 'download', label: 'Téléchargement', desc: 'Sauvegarder les fichiers sur l’appareil' },
   { key: 'share', label: 'Partage par lien', desc: 'Générer et révoquer des liens de partage' },
   { key: 'print', label: 'Impression', desc: 'Imprimer directement les documents' },
-  { key: 'moveCopy', label: 'Copier / Couper / Déplacer', desc: 'Transférer des fichiers entre sous-entreprises' },
+  { key: 'moveCopy', label: 'Copier / Couper / Déplacer', desc: 'Transférer des fichiers entre groupes' },
   { key: 'trashManage', label: 'Corbeille & Suppression', desc: 'Supprimer, restaurer ou purger définitivement' },
   { key: 'manageStructure', label: 'Gestion de la structure', desc: 'Créer, renommer ou supprimer Années / Mois / Entités' },
 ];
@@ -254,7 +254,7 @@ export function AdminUsersView({ currentUser, tree, onCurrentUserUpdated, onToas
                     <td className="py-3.5 px-4 text-[13px] font-medium text-zinc-800 dark:text-zinc-200 whitespace-nowrap">
                       {u.isAdmin || u.scopeMode === 'all'
                         ? 'Toutes les entités'
-                        : `Restreint (${u.allowedCompanyIds.length} ent. · ${u.allowedSubCompanyIds.length} sous-ent.)`}
+                        : `Restreint (${u.allowedCompanyIds.length} ent. · ${u.allowedSubCompanyIds.length} grp.)`}
                     </td>
                     <td className="py-3.5 px-4 text-xs font-bold whitespace-nowrap">
                       <span className={u.isActive ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}>
@@ -472,7 +472,7 @@ export function AdminUsersView({ currentUser, tree, onCurrentUserUpdated, onToas
                   {/* Scope restrictions by Company / Sub-company */}
                   <div className="space-y-3 pt-2 border-t border-zinc-300 dark:border-zinc-700">
                     <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                      Périmètre d’accès aux entreprises & sous-entreprises
+                      Périmètre d’accès aux entreprises & groupes
                     </h3>
                     <div className="flex items-center gap-4 text-sm font-medium">
                       <label className="inline-flex items-center gap-2 cursor-pointer">

@@ -4,9 +4,9 @@ import {
   Clipboard,
   Clock,
   Info,
-  LogOut,
   Menu,
   Moon,
+  Power,
   Search,
   Sun,
   Trash2,
@@ -53,7 +53,7 @@ const DEFAULT_BRAND: BrandSettings = {
   secondaryColor: '#0F172A',
   themeMode: 'light',
   welcomeMessage:
-    'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-filiales.',
+    'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
   footerLegalText: `© ${new Date().getFullYear()} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`,
 };
 
@@ -277,7 +277,7 @@ function ArchDocApp() {
       addToast(
         'success',
         clipboard.mode === 'copy'
-          ? `${res.affected} document(s) copié(s) dans cette sous-entreprise.`
+          ? `${res.affected} document(s) copié(s) dans ce groupe.`
           : `${res.affected} document(s) déplacé(s) avec succès.`
       );
       if (clipboard.mode === 'move') setClipboard(null);
@@ -504,7 +504,7 @@ function ArchDocApp() {
                       aria-label="Se déconnecter"
                       className="h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-md text-red-700 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 cursor-pointer"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <Power className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -533,6 +533,7 @@ function ArchDocApp() {
               loading={loadingDash}
               tree={tree}
               refreshTick={refreshTick}
+              brand={brand}
               onOpenSubCompany={(subId) => setActiveView({ kind: 'explorer', level: 'sub_company', id: subId })}
               onPreviewDocument={(doc) => setPreviewDoc(doc)}
               onOpenTrash={() => setActiveView({ kind: 'trash' })}
@@ -666,7 +667,7 @@ function ArchDocApp() {
                 },
               ],
             });
-            addToast('info', `« ${d.title} » coupé. Choisissez une sous-entreprise cible pour coller.`);
+            addToast('info', `« ${d.title} » coupé. Choisissez un groupe cible pour coller.`);
           }}
           onTrash={(d) => handleTrashDocs([d])}
           onToast={addToast}
@@ -696,7 +697,7 @@ function ArchDocApp() {
           onClose={() => setScannerTarget(null)}
           onSaved={() => {
             setScannerTarget(null);
-            addToast('success', 'Document numérisé enregistré dans la sous-entreprise.');
+            addToast('success', 'Document numérisé enregistré dans le groupe.');
             refreshWorkspace();
           }}
         />

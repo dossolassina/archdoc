@@ -10,8 +10,8 @@ interface LoginViewProps {
 }
 
 export function LoginView({ brand, onLogin }: LoginViewProps) {
-  const [username, setUsername] = useState('administrateur');
-  const [password, setPassword] = useState('administrateur');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,43 +124,6 @@ export function LoginView({ brand, onLogin }: LoginViewProps) {
                 {submitting ? 'Vérification en cours...' : 'Se connecter'}
               </button>
             </form>
-
-            {/* Discreet demo credentials selector */}
-            <div className="pt-5 border-t border-zinc-200 dark:border-zinc-700 space-y-2.5">
-              <p className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">
-                Accès de démonstration
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUsername('administrateur');
-                    setPassword('administrateur');
-                    setError(null);
-                  }}
-                  className="text-left px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                >
-                  <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">Super Administrateur</p>
-                  <p className="text-xs font-mono-tabular text-zinc-700 dark:text-zinc-300 mt-0.5 truncate">
-                    administrateur
-                  </p>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setUsername('claire');
-                    setPassword('claire123');
-                    setError(null);
-                  }}
-                  className="text-left px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-                >
-                  <p className="text-xs font-bold text-zinc-900 dark:text-zinc-100">Gestionnaire Sud</p>
-                  <p className="text-xs font-mono-tabular text-zinc-700 dark:text-zinc-300 mt-0.5">
-                    claire / claire123
-                  </p>
-                </button>
-              </div>
-            </div>
           </div>
         </div>
       </main>

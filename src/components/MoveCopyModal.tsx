@@ -52,7 +52,7 @@ export function MoveCopyModal({ mode, count, tree, onClose, onConfirm }: MoveCop
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
-      aria-label={mode === 'copy' ? 'Copier vers une sous-entreprise' : 'Déplacer vers une sous-entreprise'}
+      aria-label={mode === 'copy' ? 'Copier vers un groupe' : 'Déplacer vers un groupe'}
     >
       <div className="w-full max-w-lg rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
@@ -61,7 +61,7 @@ export function MoveCopyModal({ mode, count, tree, onClose, onConfirm }: MoveCop
               {mode === 'copy' ? 'Copier' : 'Déplacer'} {count} document{count > 1 ? 's' : ''}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Choisissez la sous-entreprise de destination (toute année, mois ou entreprise autorisée)
+              Choisissez le groupe de destination (toute année, mois ou entreprise autorisée)
             </p>
           </div>
           <button
@@ -78,13 +78,13 @@ export function MoveCopyModal({ mode, count, tree, onClose, onConfirm }: MoveCop
             type="text"
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
-            placeholder="Filtrer par année, mois, entreprise ou sous-entreprise..."
+            placeholder="Filtrer par année, mois, entreprise ou groupe..."
             className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-slate-100"
           />
 
           <div className="max-h-64 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg">
             {filtered.length === 0 ? (
-              <div className="p-6 text-center text-xs text-slate-500">Aucune sous-entreprise correspondante.</div>
+              <div className="p-6 text-center text-xs text-slate-500">Aucun groupe correspondant.</div>
             ) : (
               filtered.map((dest) => {
                 const active = dest.id === selectedId;

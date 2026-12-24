@@ -255,7 +255,7 @@ export function getSubCompanyFolderSegments(subCompanyId: string): string[] | nu
     sanitizeFsSegment(row.year_label, 'Annee'),
     sanitizeFsSegment(row.month_label, 'Mois'),
     sanitizeFsSegment(row.company_name, 'Entreprise'),
-    sanitizeFsSegment(row.sub_company_name, 'Sous_entreprise'),
+    sanitizeFsSegment(row.sub_company_name, 'Groupe'),
   ];
 }
 
@@ -468,7 +468,7 @@ export function syncUploadDirectoryTree(): void {
   for (const sc of subCompanies) {
     const cSegs = compSegMap.get(sc.company_id);
     if (!cSegs) continue;
-    const segs = [...cSegs, sanitizeFsSegment(sc.name, 'Sous_entreprise')];
+    const segs = [...cSegs, sanitizeFsSegment(sc.name, 'Groupe')];
     subSegMap.set(sc.id, segs);
     registerDir(segs);
   }
@@ -593,7 +593,7 @@ export function getBrandSettings(): BrandSettings {
       secondaryColor: '#0F172A',
       themeMode: 'light',
       welcomeMessage:
-        'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-filiales.',
+        'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
       footerLegalText: `© ${currentYear} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`,
     };
   }
@@ -676,7 +676,7 @@ export function resetAllApplicationData(
       'ArchDoc',
       '#16428B',
       '#101216',
-      'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-filiales.',
+      'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
       `© ${currentYear} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`
     );
 
@@ -801,6 +801,7 @@ export function initDatabase(): void {
       size_bytes INTEGER NOT NULL,
       document_type_id TEXT NOT NULL REFERENCES document_types(id),
       tags_json TEXT NOT NULL DEFAULT '[]',
+      metadata_json TEXT NOT NULL DEFAULT '{}',
       notes TEXT NOT NULL DEFAULT '',
       author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
       author_name TEXT NOT NULL,
@@ -896,6 +897,12 @@ export function initDatabase(): void {
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_years_classification ON years(classification_id);');
 
+  const docCols = db.prepare('PRAGMA table_info(documents)').all() as Array<{ name: string }>;
+  const hasMetadataCol = docCols.some((c) => c.name === 'metadata_json');
+  if (!hasMetadataCol) {
+    db.exec("ALTER TABLE documents ADD COLUMN metadata_json TEXT NOT NULL DEFAULT '{}'");
+  }
+
   // Seed white-label defaults
   const brandRow = db.prepare('SELECT id FROM brand_settings WHERE id = 1').get();
   if (!brandRow) {
@@ -908,9 +915,13 @@ export function initDatabase(): void {
       'ArchDoc',
       '#16428B',
       '#101216',
-      'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-filiales.',
+      'Accédez à votre espace sécurisé de gestion électronique de documents et d’archivage multi-classeurs.',
       `© ${new Date().getFullYear()} ArchDoc — Gestion Électronique de Documents. Tous droits réservés.`
     );
+  } else {
+    db.prepare(
+      "UPDATE brand_settings SET welcome_message = REPLACE(welcome_message, 'multi-filiales', 'multi-classeurs') WHERE welcome_message LIKE '%multi-filiales%'"
+    ).run();
   }
 
   // Seed mandatory default document types
@@ -1007,6 +1018,15 @@ export function initDatabase(): void {
     db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('demo_seeded', '1')").run();
   }
 
+  // Ensure legacy demo user "claire" is removed
+  const claireRemovedRow = db.prepare("SELECT value FROM app_meta WHERE key = 'claire_removed_v1'").get() as
+    | { value: string }
+    | undefined;
+  if (!claireRemovedRow) {
+    db.prepare("DELETE FROM users WHERE id = 'usr_claire' OR lower(username) = 'claire'").run();
+    db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('claire_removed_v1', '1')").run();
+  }
+
   // Synchronize the complete folder hierarchy inside /data/uploads (including migrating legacy flat files)
   syncUploadDirectoryTree();
 
@@ -1097,7 +1117,7 @@ const DEMO_FILE_BUILDERS: Record<string, () => Buffer> = {
         '',
         'Veuillez trouver ci-joint les directives de consolidation de tresorerie',
         'pour le premier trimestre 2027. Les remontees de pieces justificatives',
-        'doivent etre classees par mois et par sous-entreprise dans les classeurs.',
+        'doivent etre classees par mois et par groupe dans les classeurs.',
         '',
         'Direction Financiere - Holding Horizon',
       ],
@@ -1277,37 +1297,6 @@ function seedDemoData(adminId: string): void {
     'Siège Paris',
     daysAgo(370)
   );
-
-  // Also seed a secondary restricted demo user ("claire" / "claire123") scoped to Groupe Alpha
-  const existingClaire = db.prepare('SELECT id FROM users WHERE username = ?').get('claire');
-  if (!existingClaire) {
-    const readerPerms: UserPermissions = {
-      read: true,
-      uploadScan: true,
-      download: true,
-      share: false,
-      print: true,
-      moveCopy: false,
-      trashManage: false,
-      manageStructure: false,
-    };
-    db.prepare(
-      `INSERT INTO users (
-        id, username, full_name, role_label, password_hash, is_admin, is_active,
-        permissions_json, scope_mode, allowed_company_ids_json, allowed_sub_company_ids_json, created_at
-      ) VALUES (?, ?, ?, ?, ?, 0, 1, ?, 'restricted', ?, ?, ?)`
-    ).run(
-      'usr_claire',
-      'claire',
-      'Claire Moreau',
-      'Gestionnaire Filiale Sud',
-      hashPassword('claire123'),
-      JSON.stringify(readerPerms),
-      JSON.stringify([cAlphaDec, cAlphaNov]),
-      JSON.stringify([scFilialeSudDec, scFilialeSudNov]),
-      daysAgo(15)
-    );
-  }
 
   const insertDoc = db.prepare(
     `INSERT INTO documents (
@@ -1502,7 +1491,7 @@ function seedDemoData(adminId: string): void {
         '',
         'Veuillez trouver ci-joint les directives de consolidation de tresorerie',
         'pour le premier trimestre 2027. Les remontees de pieces justificatives',
-        'doivent etre classees par mois et par sous-entreprise dans les classeurs.',
+        'doivent etre classees par mois et par groupe dans les classeurs.',
         '',
         'Direction Financiere - Holding Horizon',
       ],

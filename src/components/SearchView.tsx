@@ -226,13 +226,13 @@ export function SearchView({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Sous-entreprise</label>
+            <label className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">Groupe</label>
             <select
               value={filters.subCompanyId}
               onChange={(e) => setFilters((f) => ({ ...f, subCompanyId: e.target.value }))}
               className="w-full px-3 py-2 rounded-md border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-[13px] font-medium text-zinc-950 dark:text-zinc-100"
             >
-              <option value="">Toutes les sous-entreprises</option>
+              <option value="">Tous les groupes</option>
               {subCompanies.map((sc) => (
                 <option key={sc.id} value={sc.id}>
                   {sc.name}

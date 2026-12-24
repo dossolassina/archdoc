@@ -85,6 +85,11 @@ export interface GedClassification {
 
 export type DocumentFormat = 'pdf' | 'image' | 'text';
 
+export interface DocumentTag {
+  name: string;
+  color: string;
+}
+
 export interface DocumentRecord {
   id: string;
   subCompanyId: string;
@@ -96,7 +101,8 @@ export interface DocumentRecord {
   documentTypeId: string;
   documentTypeLabel: string;
   documentTypeColor: string;
-  tags: string[];
+  tags: DocumentTag[];
+  metadata: Record<string, string>;
   notes: string;
   authorId: string;
   authorName: string;
@@ -173,6 +179,7 @@ export interface SearchFilters {
   format: '' | DocumentFormat;
   dateFrom: string;
   dateTo: string;
+  tag?: string;
   page?: number;
   pageSize?: number;
   sortBy?: 'title' | 'type' | 'createdAt';
